@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14513d">
+<title>🚏 バスログ 記録を見る</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f2ee; --card:#fff; --ink:#1d2321; --sub:#6b726f; --line:#dcdcd5;
+    --accent:#14513d; --accent-2:#e7f0ec; --yellow:#f2b632; --red:#d93025; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  ::placeholder{color:#bfc3c0; opacity:1}
+  html,body{margin:0}
+  body{font-family:"Zen Kaku Gothic New",system-ui,sans-serif; color:var(--ink); background:var(--bg);
+       font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%; padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  header{position:sticky; top:0; z-index:5; background:var(--accent); color:#fff;
+         padding:calc(10px + env(safe-area-inset-top)) 12px 10px 16px; display:flex; align-items:center; gap:4px}
+  header h1{font-size:19px; font-weight:700; margin:0; flex:1; letter-spacing:.04em}
+  header h1 small{font-size:13px; font-weight:500; opacity:.8; margin-left:6px}
+  .icon-btn{background:none; border:0; color:inherit; font:inherit; font-size:14px; padding:6px 10px; border-radius:8px; cursor:pointer; text-decoration:none; white-space:nowrap}
+  .icon-btn:active{background:rgba(255,255,255,.15)}
+  main{max-width:560px; margin:0 auto; padding:14px}
+
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px}
+  .stat{background:var(--card); border-radius:12px; padding:10px; text-align:center}
+  .stat b{display:block; font-size:22px; font-weight:700; color:var(--accent); line-height:1.2}
+  .stat span{font-size:12px; color:var(--sub)}
+
+  .search{width:100%; font:inherit; font-size:16px; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+          background:#fff; outline:none; appearance:none}
+  .search:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-2)}
+  .tabs{display:grid; grid-template-columns:1fr 1fr; background:#e4e3dd; border-radius:11px; padding:3px; margin:10px 0 4px}
+  .tabs button{font:inherit; font-size:14px; font-weight:700; border:0; background:none; color:var(--sub); padding:8px; border-radius:9px; cursor:pointer}
+  .tabs button[aria-selected=true]{background:#fff; color:var(--accent); box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .status{font-size:12px; color:var(--sub); text-align:right; min-height:18px; margin:2px 2px 6px}
+
+  .month{font-size:15px; font-weight:700; margin:18px 4px 6px; display:flex; align-items:baseline; gap:8px}
+  .month span{font-size:12px; color:var(--sub); font-weight:500}
+  .day{background:var(--card); border-radius:var(--radius); overflow:hidden; margin-bottom:8px}
+  .day-h{font-size:13px; font-weight:700; padding:8px 12px; background:var(--accent-2); color:var(--accent); display:flex}
+  .day-h span{flex:1}
+  .day-h .sun{color:#c0392b} .day-h .sat{color:#1f5fa8}
+
+  .ride{display:block; color:inherit; text-decoration:none; padding:10px 12px; border-top:1px solid #efeee9; position:relative}
+  .ride:first-of-type{border-top:0}
+  .ride:active{background:#fafaf8}
+  .ride .top{display:flex; gap:6px; align-items:center; font-size:12px; color:var(--sub); flex-wrap:wrap}
+  .ride .top b{color:var(--ink); font-size:13px}
+  .route{display:inline-block; background:var(--accent); color:#fff; border-radius:5px; padding:0 6px; font-size:12px; font-weight:700}
+  .ride .stops{font-size:15px; font-weight:500; margin:2px 0 0}
+  .ride .meta{font-size:12px; color:var(--sub)}
+  .ride.lack::after{content:""; position:absolute; top:12px; right:12px; width:7px; height:7px; border-radius:50%; background:var(--red)}
+
+  details.op{background:var(--card); border-radius:var(--radius); margin-bottom:8px; overflow:hidden}
+  details.op summary{list-style:none; padding:12px 14px; cursor:pointer; display:flex; align-items:center; gap:10px}
+  details.op summary::-webkit-details-marker{display:none}
+  details.op summary::after{content:"›"; font-size:20px; color:var(--sub); transition:.2s}
+  details.op[open] summary::after{transform:rotate(90deg)}
+  .op-name{flex:1; font-weight:700; font-size:16px}
+  .op-name small{display:block; font-size:12px; color:var(--sub); font-weight:500}
+  .op-count{font-size:20px; font-weight:700; color:var(--accent)}
+  .op-count small{font-size:11px; color:var(--sub); margin-left:1px}
+  .op-body{border-top:1px solid #efeee9}
+  .sub-h{font-size:12px; color:var(--sub); font-weight:500; padding:10px 14px 4px}
+  .vehicles{display:flex; flex-wrap:wrap; gap:6px; padding:2px 14px 10px}
+  .veh{font-size:12px; border:1px solid var(--line); border-radius:8px; padding:3px 8px; background:#fafaf8}
+  .veh b{font-size:13px}
+  .veh i{font-style:normal; color:var(--accent); font-weight:700; margin-left:4px}
+  .op-body .ride .top .date{color:var(--ink); font-weight:700; font-size:12px}
+
+  .empty{color:var(--sub); font-size:13px; text-align:center; padding:28px 0}
+  .spin{display:inline-block; width:12px; height:12px; border:2px solid var(--line); border-top-color:var(--accent);
+        border-radius:50%; animation:s .8s linear infinite; vertical-align:-1px}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚏 バスログ<small>記録を見る</small></h1>
+  <button class="icon-btn" id="reloadBtn" aria-label="再読み込み" style="font-size:18px">↻</button>
+  <a class="icon-btn" href="index.html">＋ 入力</a>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="stat"><b id="sRides">–</b><span>乗車</span></div>
+    <div class="stat"><b id="sOps">–</b><span>事業者</span></div>
+    <div class="stat"><b id="sVeh">–</b><span>車両</span></div>
+  </div>
+
+  <input class="search" id="q" type="search" placeholder="🔍 停留所・系統・番号・備考で絞り込み">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="date" aria-selected="true">日付ごと</button>
+    <button role="tab" data-tab="op" aria-selected="false">事業者ごと</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div id="view"></div>
+</main>
+
+<script>
+const DEFAULT_API = "";   // index.html と同じ。設定は入力画面(⚙︎)と共有されます
+const LS = { api:"buslog.api", key:"buslog.key", all:"buslog.all", tab:"buslog.viewTab" };
+const WD = ["日","月","火","水","木","金","土"];
+
+const $ = (s) => document.querySelector(s);
+const store = {
+  get(k, d=null){ try{ const v = localStorage.getItem(k); return v===null ? d : JSON.parse(v); }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} },
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let all = store.get(LS.all, []);
+let tab = store.get(LS.tab, "date");
+const openOps = new Set();
+
+async function api(path){
+  const base = (store.get(LS.api) || DEFAULT_API).replace(/\/+$/,"");
+  if(!base) throw new Error("入力画面の設定(⚙︎)で Worker の URL を登録してください");
+  const r = await fetch(base + path, { headers:{ "X-App-Key": store.get(LS.key) || "" } });
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+  return d;
+}
+
+/* 全件を100件ずつ取得 */
+async function loadAll(){
+  const st = $("#status"), btn = $("#reloadBtn");
+  btn.disabled = true;
+  try{
+    const got = []; let cursor = null;
+    do{
+      st.innerHTML = `<span class="spin"></span> 読み込み中… ${got.length}件`;
+      const d = await api(`/entries?limit=100${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`);
+      got.push(...d.entries);
+      cursor = d.next_cursor;
+    }while(cursor);
+    all = got; store.set(LS.all, all);
+    st.textContent = `${all.length}件 ・ ${new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})} 更新`;
+    render();
+  }catch(err){
+    st.innerHTML = `<span style="color:var(--red)">${esc(err.message)}</span>`;
+  }finally{ btn.disabled = false; }
+}
+
+/* ===== helpers ===== */
+const vehKey = (e) => e.plate || (e.fleet ? "#" + e.fleet : "");
+const isLack = (e) => !e.date || !e.operator || (!e.plate && !e.fleet) || !e.from || !e.to;
+function dayLabel(d){
+  const [y,m,dd] = d.split("-").map(Number);
+  const w = new Date(y, m-1, dd).getDay();
+  return { text:`${m}月${dd}日(${WD[w]})`, cls: w===0 ? "sun" : w===6 ? "sat" : "" };
+}
+function sortRides(list){
+  return [...list].sort((a,b) => (b.date||"").localeCompare(a.date||"") || (b.created||"").localeCompare(a.created||""));
+}
+function filtered(){
+  const q = $("#q").value.trim().toLowerCase();
+  if(!q) return all;
+  const words = q.split(/\s+/);
+  return all.filter((e) => {
+    const hay = [e.date,e.operator,e.plate,e.fleet,e.from,e.to,e.route,e.note].join(" ").toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}
+function rideHTML(e, { showOp=true, showDate=false } = {}){
+  const ids = [e.plate, e.fleet && `#${e.fleet}`].filter(Boolean).join(" ");
+  return `<a class="ride${isLack(e) ? " lack" : ""}" href="index.html?edit=${encodeURIComponent(e.id)}">
+    <div class="top">
+      ${showDate ? `<span class="date">${esc(e.date || "日付なし")}</span>` : ""}
+      ${showOp ? `<b>${esc(e.operator || "事業者未入力")}</b>` : ""}
+      ${e.route ? `<span class="route">${esc(e.route)}</span>` : ""}
+    </div>
+    <div class="stops">${esc(e.from || "?")} → ${esc(e.to || "?")}</div>
+    ${ids || e.note ? `<div class="meta">${esc([ids, e.note].filter(Boolean).join(" ・ "))}</div>` : ""}
+  </a>`;
+}
+
+/* ===== render ===== */
+function render(){
+  const list = filtered();
+  $("#sRides").textContent = list.length;
+  $("#sOps").textContent = new Set(list.map((e) => e.operator).filter(Boolean)).size;
+  $("#sVeh").textContent = new Set(list.filter(vehKey).map((e) => e.operator + "|" + vehKey(e))).size;
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+
+  const v = $("#view");
+  if(!list.length){ v.innerHTML = `<div class="empty">${all.length ? "該当する記録がありません" : "まだ記録がありません"}</div>`; return; }
+  v.innerHTML = tab === "date" ? renderByDate(list) : renderByOp(list);
+}
+
+function renderByDate(list){
+  const months = new Map();
+  for(const e of sortRides(list)){
+    const mk = e.date ? e.date.slice(0,7) : "none";
+    if(!months.has(mk)) months.set(mk, new Map());
+    const days = months.get(mk);
+    const dk = e.date || "none";
+    if(!days.has(dk)) days.set(dk, []);
+    days.get(dk).push(e);
+  }
+  // 日付なしは最後に
+  const keys = [...months.keys()].sort((a,b) => a==="none" ? 1 : b==="none" ? -1 : b.localeCompare(a));
+  return keys.map((mk) => {
+    const days = months.get(mk);
+    const n = [...days.values()].reduce((s,a) => s + a.length, 0);
+    const title = mk === "none" ? "日付なし" : `${mk.slice(0,4)}年${Number(mk.slice(5))}月`;
+    return `<div class="month">${title}<span>${n}回</span></div>` +
+      [...days.entries()].map(([dk, rides]) => {
+        const lb = dk === "none" ? { text:"日付なし", cls:"" } : dayLabel(dk);
+        return `<div class="day"><div class="day-h"><span class="${lb.cls}">${lb.text}</span>${rides.length}回</div>
+          ${rides.map((e) => rideHTML(e)).join("")}</div>`;
+      }).join("");
+  }).join("");
+}
+
+function renderByOp(list){
+  const ops = new Map();
+  for(const e of list){
+    const k = e.operator || "(事業者未入力)";
+    if(!ops.has(k)) ops.set(k, []);
+    ops.get(k).push(e);
+  }
+  const sorted = [...ops.entries()].sort((a,b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ja"));
+  return sorted.map(([op, rides]) => {
+    const rs = sortRides(rides);
+    // 車両ごとの乗車回数
+    const veh = new Map();
+    for(const e of rs){
+      const k = vehKey(e); if(!k) continue;
+      if(!veh.has(k)) veh.set(k, { plate:e.plate, fleet:e.fleet, n:0 });
+      const v = veh.get(k); v.n++; v.plate ||= e.plate; v.fleet ||= e.fleet;
+    }
+    const vehList = [...veh.values()].sort((a,b) => b.n - a.n || (a.fleet||a.plate).localeCompare(b.fleet||b.plate, "ja", {numeric:true}));
+    const last = rs.find((e) => e.date)?.date;
+    return `<details class="op" data-op="${esc(op)}"${openOps.has(op) ? " open" : ""}>
+      <summary>
+        <div class="op-name">${esc(op)}<small>車両 ${veh.size}台${last ? ` ・ 最終 ${esc(last)}` : ""}</small></div>
+        <div class="op-count">${rides.length}<small>回</small></div>
+      </summary>
+      <div class="op-body">
+        ${vehList.length ? `<div class="sub-h">乗った車両</div><div class="vehicles">${vehList.map((v) =>
+          `<span class="veh">${v.fleet ? `<b>${esc(v.fleet)}</b> ` : ""}${esc(v.plate || "")}${v.n > 1 ? `<i>×${v.n}</i>` : ""}</span>`).join("")}</div>` : ""}
+        <div class="sub-h">乗車記録</div>
+        ${rs.map((e) => rideHTML(e, { showOp:false, showDate:true })).join("")}
+      </div>
+    </details>`;
+  }).join("");
+}
+
+/* ===== events ===== */
+document.querySelector(".tabs").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if(!b) return;
+  tab = b.dataset.tab; store.set(LS.tab, tab); render();
+});
+$("#q").addEventListener("input", render);
+$("#view").addEventListener("toggle", (ev) => {
+  const d = ev.target; if(!d.matches?.("details.op")) return;
+  d.open ? openOps.add(d.dataset.op) : openOps.delete(d.dataset.op);
+}, true);
+$("#reloadBtn").addEventListener("click", loadAll);
+
+render();
+loadAll();
+</script>
+</body>
+</html>

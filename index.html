@@ -100,6 +100,7 @@
 <body>
 <header>
   <h1>🚏 バスログ</h1>
+  <a class="icon-btn" href="view.html" style="font-size:14px;text-decoration:none">📖 記録</a>
   <button class="icon-btn" id="openSettings" aria-label="設定">⚙︎</button>
 </header>
 
@@ -423,7 +424,21 @@ $("#setupBtn").addEventListener("click", async () => {
   }
   refresh();
   if(store.get(LS.api) || DEFAULT_API) load(); else openSettings();
+  openFromUrl();
 })();
+
+/* 参照ページ(view.html)から ?edit=ID で来たら、その記録を編集画面に開く */
+async function openFromUrl(){
+  const id = new URLSearchParams(location.search).get("edit");
+  if(!id) return;
+  history.replaceState(null, "", location.pathname);
+  try{
+    const e = entries.find((x) => x.id === id) || (await api(`/entries/${encodeURIComponent(id)}`)).entry;
+    fillForm(e); setMode(e.id); refresh();
+    const next = !e.to ? "to" : !e.from ? "from" : null;
+    if(next) form.elements[next].focus();
+  }catch(err){ toast("記録を開けませんでした: " + err.message, true); }
+}
 </script>
 </body>
 </html>
